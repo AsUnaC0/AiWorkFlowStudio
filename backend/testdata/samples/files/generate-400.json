@@ -1,0 +1,1 @@
+{"statusCode":400,"error":"Bad Request","message":"format must be a string","path":"/api/files/generate","timestamp":"2026-12-02T07:20:45.369Z"}

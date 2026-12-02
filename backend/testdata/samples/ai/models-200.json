@@ -1,0 +1,1 @@
+{"provider":"ollama","models":[{"name":"qwen2.5:7b","size":0,"modifiedAt":null},{"name":"qwen2.5:3b","size":0,"modifiedAt":null},{"name":"deepseek-r1:7b","size":0,"modifiedAt":null},{"name":"nomic-embed-text","size":0,"modifiedAt":null}],"note":"Ollama 未连接，返回默认模型列表"}

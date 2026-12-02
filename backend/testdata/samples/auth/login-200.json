@@ -1,0 +1,12 @@
+{
+  "user": {
+    "id": "e1b951fa-94c0-4ee7-b2f5-e6605362b515",
+    "username": "asuna",
+    "email": "1921859408@qq.com",
+    "avatar": null,
+    "status": "OFFLINE",
+    "createdAt": "2026-10-13T02:57:08.860Z",
+    "updatedAt": "2026-10-13T02:57:08.860Z"
+  },
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMWI5NTFmYS05NGMwLTRlZTctYjJmNS1lNjYwNTM2MmI1MTUiLCJlbWFpbCI6IjE5MjE4NTk0MDhAcXEuY29tIiwidXNlcm5hbWUiOiJhc3VuYSIsImlhdCI6MTc5NjE5NTU0NCwiZXhwIjoxNzk2ODAwMzQ0fQ.F6Zb0aY4T93RB07xbdYxC45ua9f6av7klM7uC4uWFKs"
+}

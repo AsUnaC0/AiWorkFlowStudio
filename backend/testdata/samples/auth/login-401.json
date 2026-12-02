@@ -1,0 +1,7 @@
+{
+  "statusCode": 401,
+  "error": "Unauthorized",
+  "message": "邮箱或密码不正确",
+  "path": "/api/auth/login",
+  "timestamp": "2026-12-02T07:12:09.847Z"
+}

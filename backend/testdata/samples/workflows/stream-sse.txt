@@ -1,0 +1,14 @@
+data: {"type":"node:start","nodeId":"start-1","nodeType":"start","label":"开始"}
+
+data: {"type":"node:complete","nodeId":"start-1","nodeType":"start","output":{"text":"hello"}}
+
+data: {"type":"node:start","nodeId":"input-1","nodeType":"input","label":"输入"}
+
+data: {"type":"node:complete","nodeId":"input-1","nodeType":"input","output":{"text":"hello"}}
+
+data: {"type":"node:start","nodeId":"output-1","nodeType":"output","label":"输出"}
+
+data: {"type":"node:complete","nodeId":"output-1","nodeType":"output","output":{"text":"hello"}}
+
+data: {"type":"complete","data":{"start-1":{"text":"hello"},"input-1":{"text":"hello"},"output-1":{"text":"hello"}}}
+

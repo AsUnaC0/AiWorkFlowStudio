@@ -1,0 +1,1 @@
+{"statusCode":400,"error":"Bad Request","message":"name must be shorter than or equal to 100 characters；name should not be empty；name must be a string","path":"/api/workspaces","timestamp":"2026-12-02T07:20:45.695Z"}

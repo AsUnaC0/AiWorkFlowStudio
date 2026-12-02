@@ -1,0 +1,1 @@
+{"statusCode":409,"error":"Conflict","message":"该邮箱已被注册","path":"/api/auth/register","timestamp":"2026-12-02T07:15:17.859Z"}

@@ -1,0 +1,1 @@
+{"periodDays":7,"workflows":{"total":4,"published":0,"runCount":0,"runCompleted":0,"runFailed":0,"runQueued":0,"runRunning":0,"running":0,"successRate":0,"avgDurationMs":0,"p95DurationMs":0,"failedLast24h":0},"knowledgeBases":{"total":1,"documents":2},"agents":{"total":3},"skills":{"total":1},"mcpServers":{"total":0},"tokenUsage":0,"modelCalls":0}
