@@ -1,0 +1,16 @@
+# sqlc：SQL 是唯一查询源，生成代码只读，禁止手改（计划 §2.5 / §7.2）。
+# 阶段 4 前不要运行 sqlc generate：db/queries 里还没有 .sql 文件。
+version: "2"
+sql:
+  - engine: "postgresql"
+    # queries 与 schema 分开：schema 引用 goose 迁移目录，避免两份 DDL 漂移
+    queries: "db/queries"
+    schema: "db/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "internal/infrastructure/database/sqlc"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_interface: false   # 不为每个生成类型造接口，消费方按需定义
+        emit_empty_slices: true # JSON 数组字段返回 [] 而不是 null，前端更好处理

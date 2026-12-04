@@ -1,0 +1,30 @@
+# 仅用于本地开发：起一个“独立新库”的 Postgres 和 Redis。
+# 旧 NestJS 库不在这里；旧库通过 ETL 单向同步到这个新库（计划 §2.6）。
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lumbi
+      POSTGRES_PASSWORD: lumbi
+      POSTGRES_DB: lumbi_go
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumbi -d lumbi_go"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

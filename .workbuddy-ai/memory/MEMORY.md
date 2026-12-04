@@ -56,6 +56,11 @@
 ## 数据库迁移
 - 不用 prisma migrate dev（删 IVFFlat 索引）。手写 migration.sql → migrate deploy → generate。
 
+## Go 重写骨架（lumbi-go/，2026-12-04 建）
+- 位置：工作区根 `lumbi-go/`；按计划 v6 §6 建 cmd/api|worker、internal/{modules,infrastructure,shared,platform}、db/{migrations,queries}、testdata/samples、api/openapi.yaml。每目录有 README 注释。
+- 零第三方依赖可 build/vet/test；成功响应裸 JSON，错误统一 `statusCode/error/message/path/timestamp`；中间件链 RequestID→Recoverer→Logger→CORS，SSE 不挂全局 Timeout。
+- 本机 CGO 无 gcc，`go test -race` 暂不可用；后续按根 README 的阶段映射推进。
+
 ## 已知遗留
 - Skill WORKFLOW/TOOL 无执行分支；MCP OAuth 未实现；工作流 SsrfCheckService 与 McpUrlGuardService 两套（前者无 DNS 校验、跟随重定向）；vue-tsc 3 既有报错，npm run build 失败，npx vite build 可绕过。
 

@@ -1,0 +1,14 @@
+# Go 构建产物
+/bin/
+*.exe
+*.test
+*.out
+coverage.out
+
+# 本地配置（参照 .env.example）
+.env
+.env.local
+
+# 编辑器临时文件
+.idea/
+.vscode/

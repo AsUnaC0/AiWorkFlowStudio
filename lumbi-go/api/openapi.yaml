@@ -1,0 +1,38 @@
+# 契约源头（计划 §7）：自己写，不从旧系统导出。
+# 目前只放骨架；阶段 5 起按模块补 147 个接口，响应字段以 testdata/samples 为准。
+openapi: 3.1.0
+info:
+  title: LUMOBI Go API
+  version: 0.1.0
+  description: |
+    前端零改动的硬契约：成功响应是裸 JSON，错误响应形如
+    { statusCode, error, message, path, timestamp }。
+servers:
+  - url: http://localhost:8080/api
+paths:
+  /health:
+    get:
+      summary: 骨架健康检查（阶段 2 会被正式路由替换）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+components:
+  schemas:
+    Error:
+      type: object
+      description: 对齐 NestJS AllExceptionsFilter 的错误 body
+      required: [statusCode, error, message, path, timestamp]
+      properties:
+        statusCode: { type: integer }
+        error: { type: string, example: Bad Request }
+        message: { type: string, description: 校验错误为“；”join 后的字符串 }
+        path: { type: string }
+        timestamp: { type: string, format: date-time }
