@@ -14,3 +14,8 @@ sql:
         emit_json_tags: true
         emit_interface: false   # 不为每个生成类型造接口，消费方按需定义
         emit_empty_slices: true # JSON 数组字段返回 [] 而不是 null，前端更好处理
+        overrides:
+          # JWT 的 sub 与前端 id 都是字符串，别让 pgtype.UUID 漏到领域层。
+          - db_type: "uuid"
+            go_type: "string"
+          # 可空 avatar 保持 pgtype.Text，在 repository 里转成 *string 后再进领域层。

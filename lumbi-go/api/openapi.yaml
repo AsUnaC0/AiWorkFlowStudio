@@ -24,8 +24,87 @@ paths:
                   status:
                     type: string
                     example: ok
+  /auth/register:
+    post:
+      summary: 注册（阶段 5 已实现）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "200":
+          description: OK，返回裸 AuthResponse
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { description: 参数校验失败，message 用中文分号连接, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: 邮箱或用户名已存在, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /auth/login:
+    post:
+      summary: 登录（阶段 5 已实现）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401": { description: 邮箱或密码不正确, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /auth/me:
+    get:
+      summary: 当前用户（需要 Bearer token）
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicUser" }
+        "401": { description: 登录已过期，请重新登录, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+    PublicUser:
+      type: object
+      description: 与 testdata/samples/auth/me-200.json 逐字段对齐；不含 passwordHash
+      required: [id, username, email, avatar, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        email: { type: string }
+        avatar: { type: string, nullable: true }
+        status: { type: string, enum: [ONLINE, OFFLINE, BUSY] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      required: [user, accessToken]
+      properties:
+        user: { $ref: "#/components/schemas/PublicUser" }
+        accessToken: { type: string }
     Error:
       type: object
       description: 对齐 NestJS AllExceptionsFilter 的错误 body

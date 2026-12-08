@@ -1,11 +1,11 @@
 // Package main 是 HTTP 服务入口。
 //
 // main 的职责只有三件事（计划 §3.2 / §3.7）：
-//  1. 按顺序装配：config → logger → (db/redis/client → repo → service → handler → router)
+//  1. 按顺序装配：config → logger → db → repo → service → handler → router
 //  2. 启动 http.Server
 //  3. 收到信号后严格反向关闭
 //
-// 任何业务判断都不要写在这里；模块装配以后移到 platform/ 里。
+// 任何业务判断都不要写在这里。
 package main
 
 import (
@@ -17,25 +17,46 @@ import (
 	"syscall"
 	"time"
 
+	"lumbi-go/internal/infrastructure/database"
+	"lumbi-go/internal/infrastructure/database/sqlc"
+	"lumbi-go/internal/modules/auth"
 	"lumbi-go/internal/platform"
 	"lumbi-go/internal/platform/config"
 )
 
 func main() {
-	// ① config → ② logger。后续阶段在此之后插入 postgres / redis / 外部 client。
+	// ① config → ② logger。后续阶段在此之后插入 Redis / 外部 client。
 	cfg := config.MustLoad()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	slog.SetDefault(log)
 
-	// signal.NotifyContext：收到 SIGINT/SIGTERM 时取消 ctx，
-	// 比自己起 channel + select 更不容易漏信号。
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	srv := platform.NewHTTPServer(cfg, log)
+	// ③ postgres → ④ repo → ⑤ service → ⑥ handler。构造函数注入，不用全局变量。
+	deps := platform.Deps{}
+	if cfg.DatabaseURL == "" {
+		log.Warn("DATABASE_URL 未设置：只启动健康检查，不挂 /api/auth 路由")
+	} else {
+		pool, err := database.NewPool(ctx, cfg.DatabaseURL)
+		if err != nil {
+			log.Error("database init failed", "err", err)
+			os.Exit(1)
+		}
+		defer pool.Close()
+
+		repo := auth.NewPgRepo(sqlc.New(pool))
+		svc := auth.NewService(repo, auth.ServiceConfig{
+			Secret: cfg.JWTSecret, BcryptCost: cfg.BcryptCost, TTL: cfg.JWTTTL,
+		})
+		deps.AuthHandler = auth.NewHandler(svc)
+		deps.RequireAuth = auth.RequireAuth(svc)
+	}
+
+	srv := platform.NewHTTPServer(cfg, log, deps)
 
 	go func() {
-		log.Info("http server listening", "addr", cfg.Addr)
+		log.Info("http server listening", "addr", cfg.Addr, "auth_enabled", deps.AuthHandler != nil)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Error("http server stopped unexpectedly", "err", err)
 		}

@@ -10,43 +10,56 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
+	"lumbi-go/internal/modules/auth"
 	"lumbi-go/internal/platform/config"
 	"lumbi-go/internal/shared/apperr"
-	"lumbi-go/internal/shared/middleware"
+	appmw "lumbi-go/internal/shared/middleware"
 )
 
-// NewHTTPServer 现在只挂一个健康检查，用 net/http 保证骨架零依赖可编译。
-// 阶段 2 会把这里换成 chi 路由组：r.Route("/api", ...)，并按
-// JSON / 上传 / SSE 分组设置不同超时策略。
-func NewHTTPServer(cfg config.Config, log *slog.Logger) *http.Server {
-	mux := http.NewServeMux()
+// Deps 是由 main 显式 new 好再传进来的依赖；不搞全局变量、不用 wire。
+// AuthHandler 为 nil 时只挂健康检查，方便没有数据库的本地冒烟测试。
+type Deps struct {
+	AuthHandler *auth.Handler
+	RequireAuth appmw.Middleware
+}
 
-	// 成功响应必须是裸 JSON：不要包 {code,message,data}（计划 §7.4）。
-	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
+func NewHTTPServer(cfg config.Config, log *slog.Logger, deps Deps) *http.Server {
+	r := chi.NewRouter()
+
+	// 顺序固定：RequestID → Recoverer → Logger → CORS → Handler。
+	// 阶段 2 补 RealIP / Timeout / Auth；SSE 路由组不能挂 Timeout。
+	r.Use(appmw.RequestID, appmw.Recoverer(log), appmw.Logger(log), appmw.CORS)
+
+	health := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	}
+	r.Get("/health", health)
+
+	// 全局前缀 /api，对齐旧 main.ts 的 setGlobalPrefix('api')。
+	r.Route("/api", func(api chi.Router) {
+		api.Get("/health", health)
+		if deps.AuthHandler != nil {
+			auth.RegisterRoutes(api, deps.AuthHandler, deps.RequireAuth)
+		}
 	})
 
-	// 兜底路由也走统一错误结构，避免 404 的 body 形状和前端预期不一致。
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	// 404 / 405 也走统一错误 body，前端 toast 才不会拿到空对象。
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		apperr.Write(w, r, apperr.New(http.StatusNotFound, "NOT_FOUND", "接口不存在"))
 	})
-
-	// 中间件顺序固定：RequestID → Recoverer → Logger → CORS → Handler。
-	// 阶段 2 补齐 RealIP / Timeout / Auth；SSE 路由组不能挂 Timeout。
-	handler := middleware.Chain(mux,
-		middleware.RequestID,
-		middleware.Recoverer(log),
-		middleware.Logger(log),
-		middleware.CORS,
-	)
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		apperr.Write(w, r, apperr.New(http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "请求方法不支持"))
+	})
 
 	return &http.Server{
 		Addr:    cfg.Addr,
-		Handler: handler,
-		// 阶段 2 注意：SSE 长连接不能靠全局 WriteTimeout 管，
-		// 这里刻意不设置；由 handler 自己管心跳与写超时。
+		Handler: r,
+		// SSE 长连接不能靠全局 WriteTimeout 管，这里刻意不设置；
+		// 由 handler 自己管心跳与写超时（计划 §11）。
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 }

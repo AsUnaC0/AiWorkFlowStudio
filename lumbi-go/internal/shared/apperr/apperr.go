@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -45,10 +46,22 @@ func Write(w http.ResponseWriter, r *http.Request, err error) {
 		ae = New(http.StatusInternalServerError, "INTERNAL", "服务器内部错误，请稍后重试或联系管理员")
 	}
 
+	message := ae.Message
+	// 对齐旧项目的 AllExceptionsFilter：所有 401 都重写文案，
+	// 登录接口固定「邮箱或密码不正确」，其余接口固定「登录已过期，请重新登录」。
+	// 前端 request.ts 对登录 401 内联展示、对其他 401 跳登录页，文案错了会串味。
+	if ae.Status == http.StatusUnauthorized {
+		if strings.Contains(r.URL.Path, "/auth/login") {
+			message = "邮箱或密码不正确"
+		} else {
+			message = "登录已过期，请重新登录"
+		}
+	}
+
 	body := errorBody{
 		StatusCode: ae.Status,
 		Error:      http.StatusText(ae.Status),
-		Message:    ae.Message,
+		Message:    message,
 		Path:       r.URL.Path,
 		Timestamp:  time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
 	}

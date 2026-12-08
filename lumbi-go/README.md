@@ -2,7 +2,7 @@
 
 > 依据：`docs/vue3+go/LUMOBI-Go后端学习与重写计划.md`（v6）§3 架构基线、§6 目录结构、§7 技术选型。
 >
-> **当前状态：只搭骨架，不写业务。** 目标是让目录、依赖方向、装配入口和约定先固定下来；后续阶段按注释往里填代码。
+> **当前状态：骨架 + 阶段 5 登录注册模块已实现。** `POST /api/auth/register`、`POST /api/auth/login`（JWT + bcrypt cost 10）、`GET /api/auth/me`（Bearer 认证）可用；其余业务模块仍是空目录，按注释往里填代码。
 
 ---
 
@@ -64,8 +64,17 @@ make test                  # go test ./...
 make race                  # go test ./... -race（阶段 2 起必须干净；需 CGO + gcc）
 ```
 
-目前只有一个 `/api/health` 健康检查，响应是**裸 JSON**（不是 `{code,message,data}`）。
-错误响应已经在 `shared/apperr` 里按 NestJS `AllExceptionsFilter` 的形状实现。
+响应是**裸 JSON**（不是 `{code,message,data}`）；错误统一为 `statusCode/error/message/path/timestamp`。
+
+首次启用登录注册需要建库并跑迁移：
+
+```bash
+docker compose up -d postgres
+DATABASE_URL=postgres://lumbi:lumbi@localhost:5432/lumbi_go?sslmode=disable goose -dir db/migrations postgres "$DATABASE_URL" up
+```
+
+之后注册 → 登录拿 `accessToken` → `GET /api/auth/me` 带 `Authorization: Bearer <token>`。
+未配 `DATABASE_URL` 时服务只挂健康检查，方便无库冒烟。
 
 ---
 
@@ -93,6 +102,7 @@ make race                  # go test ./... -race（阶段 2 起必须干净；�
 | 2 | `internal/shared/middleware/`、`internal/platform/server.go` 换成 chi 路由组、Walking Skeleton |
 | 3 | `internal/modules/demo/` 六件套 + `internal/shared/apperr/` + `tx.go` |
 | 4 | `db/queries/*.sql` + `sqlc.yaml` 生成到 `internal/infrastructure/database/sqlc/` |
+| 5 | `auth` 已实现（register/login/me + JWT + bcrypt + goose 迁移）；接着做 workspace / 权限 / 好友 |
 | 5 起 | 按阶段填 `internal/modules/<模块>/`，每模块一个 `routes.go` |
 | 16 | `cmd/worker/main.go` + `internal/infrastructure/queue/` |
 | 17 | `api/openapi.yaml` 全量契约、`e2e/`、Docker + 监控 |

@@ -55,11 +55,15 @@
 
 ## 数据库迁移
 - 不用 prisma migrate dev（删 IVFFlat 索引）。手写 migration.sql → migrate deploy → generate。
+- Go 重写相关教程统一放工作区 `docs/vue3+go/`（与「学习与重写计划.md」同目录），不放 lumbi-go/docs。
 
 ## Go 重写骨架（lumbi-go/，2026-12-04 建）
 - 位置：工作区根 `lumbi-go/`；按计划 v6 §6 建 cmd/api|worker、internal/{modules,infrastructure,shared,platform}、db/{migrations,queries}、testdata/samples、api/openapi.yaml。每目录有 README 注释。
-- 零第三方依赖可 build/vet/test；成功响应裸 JSON，错误统一 `statusCode/error/message/path/timestamp`；中间件链 RequestID→Recoverer→Logger→CORS，SSE 不挂全局 Timeout。
+- 成功响应裸 JSON，错误统一 `statusCode/error/message/path/timestamp`；中间件链 RequestID→Recoverer→Logger→CORS，SSE 不挂全局 Timeout。
+- 2026-12-07 已实现 auth（register/login/me）：chi v5 + pgx v5 + sqlc v1.27 + goose；bcrypt cost 固定 10、JWT HS256 TTL 7 天；旧实现只建 User 不建 Workspace，不要补 /logout。401 文案按路径重写（login→「邮箱或密码不正确」，其余→「登录已过期，请重新登录」）。
+- 真库集成测试用 `//go:build integration` + DATABASE_URL；本机 Docker daemon 未启动，迁移只做了 goose validate，未实跑。
 - 本机 CGO 无 gcc，`go test -race` 暂不可用；后续按根 README 的阶段映射推进。
+- 工具链：goose/sqlc/make 均在 C:\Users\meibus\go\bin（两个 shell 的 PATH 都含）；make 4.4.1 用 nupkg 提取免提权安装（choco 需管理员，失败过）；本机无 psql，用 docker compose exec。
 
 ## 已知遗留
 - Skill WORKFLOW/TOOL 无执行分支；MCP OAuth 未实现；工作流 SsrfCheckService 与 McpUrlGuardService 两套（前者无 DNS 校验、跟随重定向）；vue-tsc 3 既有报错，npm run build 失败，npx vite build 可绕过。
