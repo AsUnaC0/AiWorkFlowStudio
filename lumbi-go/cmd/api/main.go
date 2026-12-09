@@ -17,6 +17,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/joho/godotenv"
+
 	"lumbi-go/internal/infrastructure/database"
 	"lumbi-go/internal/infrastructure/database/sqlc"
 	"lumbi-go/internal/modules/auth"
@@ -25,6 +27,9 @@ import (
 )
 
 func main() {
+	// 本地开发：先加载 .env（不存在或加载失败不阻塞，生产环境用真实环境变量注入）。
+	_ = godotenv.Load()
+
 	// ① config → ② logger。后续阶段在此之后插入 Redis / 外部 client。
 	cfg := config.MustLoad()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))

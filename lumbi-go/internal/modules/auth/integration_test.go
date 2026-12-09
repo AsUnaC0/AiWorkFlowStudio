@@ -13,7 +13,8 @@ import (
 	"lumbi-go/internal/infrastructure/database/sqlc"
 )
 
-// 真库冒烟：需要先 `docker compose up -d postgres` 并跑 goose up。
+// 真库冒烟：需要先复用旧实例建 lumbi_go 库并跑 goose up
+// （docker exec ai-workflow-postgres psql -U workflow -d postgres -c "CREATE DATABASE lumbi_go"）。
 // 默认 go test ./... 不会编译本文件，CI 无库时不会挂。
 func TestPgRepoIntegration(t *testing.T) {
 	dsn := os.Getenv("DATABASE_URL")

@@ -1,3 +1,5 @@
+name: aiworkflowstudio
+
 services:
   postgres:
     image: pgvector/pgvector:pg17

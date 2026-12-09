@@ -66,11 +66,14 @@ make race                  # go test ./... -race（阶段 2 起必须干净；�
 
 响应是**裸 JSON**（不是 `{code,message,data}`）；错误统一为 `statusCode/error/message/path/timestamp`。
 
-首次启用登录注册需要建库并跑迁移：
+首次启用登录注册需要建库并跑迁移（复用旧后端同一个 PostgreSQL 实例）：
 
 ```bash
-docker compose up -d postgres
-DATABASE_URL=postgres://lumbi:lumbi@localhost:5432/lumbi_go?sslmode=disable goose -dir db/migrations postgres "$DATABASE_URL" up
+# ① 在旧实例（容器 ai-workflow-postgres）里建独立库 lumbi_go
+docker exec ai-workflow-postgres psql -U workflow -d postgres -c "CREATE DATABASE lumbi_go;"
+
+# ② 用 .env 里的 DATABASE_URL 跑 goose 迁移
+goose -dir db/migrations postgres "postgres://workflow:workflow@localhost:5432/lumbi_go?sslmode=disable" up
 ```
 
 之后注册 → 登录拿 `accessToken` → `GET /api/auth/me` 带 `Authorization: Bearer <token>`。
